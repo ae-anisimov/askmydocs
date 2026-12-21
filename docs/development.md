@@ -1,0 +1,41 @@
+# Development
+
+## Environment
+
+- Everything runs in Docker Compose; tests run inside the container.
+- Python 3.13; pinned dependencies in `backend/requirements.txt` and
+  `backend/requirements-dev.txt` (tests).
+- All runtime files (DB, uploads, anything the app creates) live in one
+  data dir: `ASKMYDOCS_DATA_DIR` on the host (default
+  `~/.cache/askmydocs`), mounted as `/data` in the container. Code gets
+  the path only from `Settings.data_dir`.
+- Secrets and local overrides go in `.env` in the repo root (optional,
+  never committed). Variables:
+  - `ASKMYDOCS_DATA_DIR` — host data dir, absolute path; default
+    `~/.cache/askmydocs`.
+- Tests leave nothing in the repo: temp data in pytest's `tmp_path`,
+  pytest cache in `/tmp` of the container.
+
+## Commands
+
+```bash
+docker compose up --build                         # API on :8000, reload
+docker compose run --rm backend python -m pytest  # tests
+```
+
+Swagger UI: http://localhost:8000/docs. Rebuild the image after
+changing requirements.
+
+## Conventions
+
+- Max line length 80.
+- Type hints on every function signature.
+- Google-style docstrings on public modules, classes and functions.
+- Comments in English, explaining *why*, not *what*.
+- Layers: `routes -> services -> rag | store | providers`. SQL only in
+  `store.py`, provider SDKs only in `providers/`, `rag/` has no I/O.
+- A Protocol only where a second implementation exists (`providers/`).
+- DB access is sync `sqlite3`: DB endpoints are plain `def`; inside
+  `async def` use `run_in_threadpool`.
+- Tests (pytest) never call real APIs: use the fake provider.
+- Changing a decision from `architecture.md` updates that file.

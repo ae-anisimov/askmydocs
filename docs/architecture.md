@@ -1,0 +1,44 @@
+# Architecture: decisions and pitfalls
+
+Only what the code does not show by itself.
+
+## Decisions
+
+- **SQLite + sqlite-vec**, not Chroma/pgvector/FAISS: one file, no
+  server, plain SQL and transactions; brute-force search is fast enough
+  at this scale.
+- **Raw sync `sqlite3`**, no ORM, no `aiosqlite`: ORMs don't know `vec0`
+  tables; an embedded DB has no network wait, so async gives nothing.
+- **Gemini** for LLM and embeddings: free tier, one key. Hidden behind
+  Protocols so another provider can be added.
+- **Chunks never cross page boundaries**, so every citation has exactly
+  one page.
+- **Backend numbers the context `[1]..[k]`** and builds the sources
+  list itself; the LLM only places the markers.
+- **SSE** for chat answers; `sources` are sent before the text because
+  they are known right after retrieval.
+- **`BackgroundTasks`** for indexing, no task queue.
+- **Docker Compose** for running and testing; runtime data lives
+  outside the repo in `~/.cache/askmydocs` (bind mount).
+
+## Pitfalls
+
+- The python.org macOS build of Python has no SQLite extension loading
+  (`enable_load_extension` is missing), so sqlite-vec cannot load on
+  the host. Run the backend and tests only in Docker.
+- The vector dimension is fixed in the `vec0` schema. Changing the
+  embedding model requires re-indexing (`documents.embed_model`).
+- `vec0` virtual tables ignore `ON DELETE CASCADE`: delete a document's
+  vectors explicitly, in the same transaction.
+- Indexing writes chunks and vectors in one transaction: a document is
+  either fully indexed or has none.
+- Background tasks die with the server: on startup, documents left in
+  `processing` are marked `error`.
+- Gemini free tier has low rate limits: embed in batches, retry on 429.
+- `EventSource` supports only GET, so the frontend reads the SSE stream
+  with `fetch`. Citation markers can be split across chunks (`[` + `2]`):
+  render the accumulated text, not each piece.
+- Errors after streaming started go as an `error` event: the HTTP 200
+  is already sent.
+- Uploaded files are saved as `data/uploads/{id}.{ext}`, never under
+  the user-supplied name.

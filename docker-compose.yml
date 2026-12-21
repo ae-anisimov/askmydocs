@@ -1,0 +1,19 @@
+services:
+  backend:
+    build: ./backend
+    ports:
+      - "8000:8000"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      # Inside the container data always lives in /data (see volumes).
+      ASKMYDOCS_DATA_DIR: /data
+    volumes:
+      # Host data dir: ASKMYDOCS_DATA_DIR from the shell or .env,
+      # otherwise ~/.cache/askmydocs.
+      - ${ASKMYDOCS_DATA_DIR:-${HOME}/.cache/askmydocs}:/data
+      # Source code mounted for live reload during development.
+      - ./backend:/app
+    command: >
+      uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
