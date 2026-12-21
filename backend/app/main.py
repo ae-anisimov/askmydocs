@@ -7,9 +7,10 @@ from fastapi import FastAPI
 
 from app.config import get_settings
 from app.db import init_db
-from app.routes import health
+from app.routes import documents, health
 
 
+# noinspection unused-parameter,shadowing-names
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     """Prepare the data directory and database before serving."""
@@ -21,3 +22,4 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 
 app = FastAPI(title="Ask My Docs", lifespan=lifespan)
 app.include_router(health.router)
+app.include_router(documents.router)

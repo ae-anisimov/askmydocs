@@ -13,6 +13,8 @@
   never committed). Variables:
   - `ASKMYDOCS_DATA_DIR` — host data dir, absolute path; default
     `~/.cache/askmydocs`.
+  - `ASKMYDOCS_MAX_DOCUMENT_MB` — size limit of one document (PDF or
+    pasted text); default 20.
 - Tests leave nothing in the repo: temp data in pytest's `tmp_path`,
   pytest cache in `/tmp` of the container.
 

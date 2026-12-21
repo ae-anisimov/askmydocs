@@ -18,6 +18,10 @@ Only what the code does not show by itself.
 - **SSE** for chat answers; `sources` are sent before the text because
   they are known right after retrieval.
 - **`BackgroundTasks`** for indexing, no task queue.
+- **Files are only PDFs**; plain text is pasted, not uploaded, and
+  stored as a `.txt` file, so both kinds go through the same pipeline.
+- **No migrations**: tables are created with `IF NOT EXISTS`; after a
+  schema change delete `app.db` and add the documents again.
 - **Docker Compose** for running and testing; runtime data lives
   outside the repo in `~/.cache/askmydocs` (bind mount).
 
@@ -40,5 +44,9 @@ Only what the code does not show by itself.
   render the accumulated text, not each piece.
 - Errors after streaming started go as an `error` event: the HTTP 200
   is already sent.
-- Uploaded files are saved as `data/uploads/{id}.{ext}`, never under
-  the user-supplied name.
+- Document files are saved as `uploads/{id}.pdf` / `uploads/{id}.txt`
+  in the data dir, never under the user-supplied name.
+- A PDF is recognized by its `%PDF-` header: the extension and
+  Content-Type come from the client.
+- Starlette receives the whole upload before the endpoint runs; the
+  size limit stops saving, not receiving.

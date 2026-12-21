@@ -3,29 +3,42 @@
 from functools import lru_cache
 from pathlib import Path
 
-from pydantic import Field
-from pydantic_settings import BaseSettings
+from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
     """Runtime configuration.
 
+    Every field is read from an environment variable with the
+    ``ASKMYDOCS_`` prefix, e.g. ``data_dir`` from ``ASKMYDOCS_DATA_DIR``.
+
     Attributes:
         data_dir: Directory for every file the app creates: the database,
-            uploaded documents and anything else. Read from
-            ``ASKMYDOCS_DATA_DIR``; in Docker it points to the mounted
-            volume.
+            uploaded documents and anything else. In Docker it points to
+            the mounted volume.
+        max_document_mb: Size limit of one document (an uploaded PDF or
+            pasted text), in megabytes.
     """
 
-    data_dir: Path = Field(
-        default=Path.home() / ".cache" / "askmydocs",
-        validation_alias="ASKMYDOCS_DATA_DIR",
-    )
+    model_config = SettingsConfigDict(env_prefix="ASKMYDOCS_")
+
+    data_dir: Path = Path.home() / ".cache" / "askmydocs"
+    max_document_mb: int = 20
 
     @property
     def db_path(self) -> Path:
         """Path to the SQLite database file."""
         return self.data_dir / "app.db"
+
+    @property
+    def uploads_dir(self) -> Path:
+        """Directory with document files, named by document id."""
+        return self.data_dir / "uploads"
+
+    @property
+    def max_document_bytes(self) -> int:
+        """Size limit of one document, in bytes."""
+        return self.max_document_mb * 1024 * 1024
 
 
 @lru_cache

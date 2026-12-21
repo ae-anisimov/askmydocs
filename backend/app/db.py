@@ -8,6 +8,7 @@ from typing import Annotated
 import sqlite_vec
 from fastapi import Depends
 
+from app import store
 from app.config import Settings, get_settings
 
 
@@ -36,6 +37,9 @@ def connect(db_path: Path) -> sqlite3.Connection:
 def init_db(db_path: Path) -> None:
     """Prepare the database file on application startup.
 
+    Switches the file to WAL mode, creates missing tables and fails
+    documents whose indexing was interrupted by a restart.
+
     Args:
         db_path: Path to the database file; created if missing.
     """
@@ -44,6 +48,13 @@ def init_db(db_path: Path) -> None:
         # WAL lets readers work while a background task writes. The mode
         # is stored in the file, so setting it once is enough.
         conn.execute("PRAGMA journal_mode = WAL")
+        store.create_schema(conn)
+        # Indexing runs in background tasks, which die with the server:
+        # nothing will ever finish a document still in processing.
+        with conn:
+            store.fail_processing_documents(
+                conn, "Indexing was interrupted by a server restart"
+            )
     finally:
         conn.close()
 

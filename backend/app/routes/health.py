@@ -5,6 +5,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends
 
+from app import store
 from app.db import get_db
 from app.schemas import HealthResponse
 
@@ -16,5 +17,6 @@ def health(
     conn: Annotated[sqlite3.Connection, Depends(get_db)],
 ) -> HealthResponse:
     """Check that the database opens and sqlite-vec is loaded."""
-    (version,) = conn.execute("SELECT vec_version()").fetchone()
-    return HealthResponse(status="ok", sqlite_vec=version)
+    return HealthResponse(
+        status="ok", sqlite_vec=store.get_vec_version(conn)
+    )

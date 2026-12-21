@@ -2,3 +2,5 @@ fastapi==0.168.3
 uvicorn[standard]==0.58.0
 pydantic-settings==2.16.4
 sqlite-vec==0.1.9
+# Parses multipart/form-data for file uploads.
+python-multipart==0.0.37
