@@ -1,9 +1,11 @@
 """Tests for text extraction and chunking."""
 
+from pathlib import Path
+
 import pytest
 
 from app.rag.chunking import split_pages, split_text
-from app.rag.extraction import ExtractionError, Page, extract_pages
+from app.rag.extraction import ExtractionError, Page, _clean, extract_pages
 from tests.pdf import make_pdf
 
 
@@ -24,6 +26,19 @@ def test_extract_text_has_no_page_number() -> None:
 def test_extract_rejects_pdf_without_text(data: bytes) -> None:
     with pytest.raises(ExtractionError):
         extract_pages(data, "pdf")
+
+
+def test_protected_pdf_is_reported() -> None:
+    data = (Path(__file__).parent / "data" / "protected.pdf").read_bytes()
+
+    with pytest.raises(ExtractionError, match="password"):
+        extract_pages(data, "pdf")
+
+
+def test_pdf_text_is_normalized() -> None:
+    assert _clean("meta\x02characters\r\nnext\x00\ud800") == (
+        "metacharacters\nnext"
+    )
 
 
 def test_short_text_is_one_chunk() -> None:

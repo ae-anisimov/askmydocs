@@ -11,11 +11,7 @@ from google.genai import types
 
 from app.providers.base import ProviderError
 from app.providers.gemini import (
-    EMBED_BATCH_SIZE,
-    GeminiEmbedder,
-    GeminiLLM,
-    get_embedder,
-)
+    EMBED_BATCH_SIZE, GeminiEmbedder, GeminiLLM, get_embedder)
 
 
 def make_client(

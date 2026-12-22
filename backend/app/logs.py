@@ -50,8 +50,6 @@ def setup_logging(log_dir: Path) -> None:
                 # One line per Gemini request with its status code, so
                 # rate limits and SDK retries are visible.
                 "httpx2": {"level": "INFO"},
-                # Warns about fonts on almost every PDF.
-                "pypdf": {"level": "ERROR"},
                 # Uvicorn installs its own console-only handlers.
                 "uvicorn": {
                     "handlers": handlers,

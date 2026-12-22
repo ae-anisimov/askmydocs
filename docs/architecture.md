@@ -34,6 +34,9 @@ Only what the code does not show by itself.
 
 ## Pitfalls
 
+- PDF text comes from `pypdfium2`, not `pypdf`: the latter loses spaces
+  in justified lines and glues whole sentences together. PDFium is not
+  thread-safe, so extraction runs under a lock.
 - The python.org macOS build of Python has no SQLite extension loading
   (`enable_load_extension` is missing), so sqlite-vec cannot load on
   the host. Run the backend and tests only in Docker.

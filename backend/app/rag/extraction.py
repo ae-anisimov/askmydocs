@@ -1,10 +1,15 @@
 """Extracting text from document contents, page by page."""
 
+import threading
+from contextlib import closing
 from dataclasses import dataclass
-from io import BytesIO
 
-from pypdf import PdfReader
-from pypdf.errors import PyPdfError
+import pypdfium2 as pdfium
+import pypdfium2.raw as pdfium_c
+
+# PDFium is not thread-safe, and documents are indexed in parallel
+# threads. Extraction takes well under a second, so waiting is fine.
+_pdfium_lock = threading.Lock()
 
 
 class ExtractionError(Exception):
@@ -47,20 +52,24 @@ def extract_pages(data: bytes, kind: str) -> list[Page]:
 
 def _extract_pdf(data: bytes) -> list[Page]:
     try:
-        reader = PdfReader(BytesIO(data))
-        # Many PDFs are "encrypted" with an empty password only to
-        # restrict printing or copying; those are still readable.
-        if reader.is_encrypted and not reader.decrypt(""):
-            raise ExtractionError("The PDF is protected with a password")
-        return [
-            Page(number, _clean(page.extract_text()))
-            for number, page in enumerate(reader.pages, start=1)
-        ]
-    except PyPdfError as exc:
-        raise ExtractionError("The PDF could not be read") from exc
+        with _pdfium_lock, closing(pdfium.PdfDocument(data)) as pdf:
+            return [
+                Page(number, _clean(page.get_textpage().get_text_bounded()))
+                for number, page in enumerate(pdf, start=1)
+            ]
+    except pdfium.PdfiumError as exc:
+        if exc.err_code == pdfium_c.FPDF_ERR_PASSWORD:
+            message = "The PDF is protected with a password"
+        else:
+            message = "The PDF could not be read"
+        raise ExtractionError(message) from exc
 
 
 def _clean(text: str) -> str:
-    """Drop characters broken fonts produce and UTF-8 cannot store."""
-    text = text.replace("\x00", "")
+    """Normalize PDFium output to plain text."""
+    text = text.replace("\r\n", "\n")
+    # PDFium marks a word hyphenated at a line end with \x02; dropping it
+    # joins the halves. NUL comes from broken fonts.
+    text = text.replace("\x02", "").replace("\x00", "")
+    # Broken fonts also produce lone surrogates, which UTF-8 cannot store.
     return text.encode("utf-8", errors="ignore").decode("utf-8")

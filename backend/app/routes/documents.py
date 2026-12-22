@@ -3,8 +3,8 @@
 import sqlite3
 from typing import Annotated
 
-from fastapi import (APIRouter, BackgroundTasks, Depends, HTTPException,
-    Response, UploadFile)
+from fastapi import (
+    APIRouter, BackgroundTasks, Depends, HTTPException, Response, UploadFile)
 
 from app.config import Settings, get_settings
 from app.db import get_db

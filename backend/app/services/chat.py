@@ -9,13 +9,7 @@ from app import store
 from app.providers.base import LLM, Embedder, ProviderError
 from app.rag.prompt import SYSTEM_PROMPT, Fragment, build_prompt
 from app.schemas import (
-    ChatEvent,
-    DeltaEvent,
-    DoneEvent,
-    ErrorEvent,
-    Source,
-    SourcesEvent,
-)
+    ChatEvent, DeltaEvent, DoneEvent, ErrorEvent, Source, SourcesEvent)
 
 logger = logging.getLogger(__name__)
 
