@@ -30,3 +30,19 @@ class FakeEmbedder:
         for char in text.lower():
             vector[ord(char) % DIMENSION] += 1.0
         return vector
+
+
+class FakeLLM:
+    """Streams fixed pieces and remembers the prompt it was given."""
+
+    def __init__(self) -> None:
+        self.pieces = ["Answer ", "[1]"]
+        self.prompt = ""
+        # Raised after the pieces, like a connection lost mid-answer.
+        self.error: Exception | None = None
+
+    def stream(self, system: str, prompt: str) -> Iterator[str]:
+        self.prompt = prompt
+        yield from self.pieces
+        if self.error:
+            raise self.error

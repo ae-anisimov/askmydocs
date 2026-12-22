@@ -13,8 +13,23 @@ from app.providers.base import ProviderError
 from app.providers.gemini import (
     EMBED_BATCH_SIZE,
     GeminiEmbedder,
+    GeminiLLM,
     get_embedder,
 )
+
+
+def make_client(
+    handler: Callable[[httpx2.Request], httpx2.Response],
+) -> genai.Client:
+    """Client whose requests go to the handler and are not retried."""
+    return genai.Client(
+        api_key="test-key",
+        http_options=types.HttpOptions(
+            httpx_client=httpx2.Client(
+                transport=httpx2.MockTransport(handler)
+            ),
+        ),
+    )
 
 
 def make_embedder(
@@ -23,15 +38,7 @@ def make_embedder(
     embedder = GeminiEmbedder(
         "test-key", "gemini-embedding-2", 3, texts_per_minute=1_000_000
     )
-    # Same client, but requests go to the handler and are not retried.
-    embedder._client = genai.Client(
-        api_key="test-key",
-        http_options=types.HttpOptions(
-            httpx_client=httpx2.Client(
-                transport=httpx2.MockTransport(handler)
-            ),
-        ),
-    )
+    embedder._client = embedder._query_client = make_client(handler)
     return embedder
 
 
@@ -85,3 +92,24 @@ def test_empty_api_key_means_no_embedder(
     assert get_embedder() is None
 
     get_embedder.cache_clear()
+
+
+def stream_llm(*events: dict) -> list[str]:
+    body = "".join(f"data: {json.dumps(event)}\n\n" for event in events)
+    llm = GeminiLLM("test-key", "gemini-3.5-flash-lite")
+    llm._client = make_client(lambda _: httpx2.Response(200, text=body))
+    return list(llm.stream("system", "prompt"))
+
+
+def test_llm_streams_text() -> None:
+    events = [
+        {"candidates": [{"content": {"parts": [{"text": text}]}}]}
+        for text in ("Hello ", "world")
+    ]
+
+    assert stream_llm(*events) == ["Hello ", "world"]
+
+
+def test_blocked_answer_is_an_error() -> None:
+    with pytest.raises(ProviderError, match="empty"):
+        stream_llm({"candidates": [{"finishReason": "SAFETY"}]})

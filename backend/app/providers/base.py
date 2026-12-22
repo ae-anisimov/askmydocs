@@ -41,3 +41,16 @@ class Embedder(Protocol):
             ProviderError: The provider is unavailable or misconfigured.
         """
         ...
+
+
+class LLM(Protocol):
+    """Generates text from a prompt."""
+
+    def stream(self, system: str, prompt: str) -> Iterator[str]:
+        """Yield the answer piece by piece as it is generated.
+
+        Raises:
+            ProviderError: The provider is unavailable or misconfigured;
+                possibly after some text is already yielded.
+        """
+        ...

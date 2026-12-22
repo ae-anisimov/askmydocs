@@ -22,6 +22,7 @@ class Settings(BaseSettings):
             pasted text), in megabytes.
         gemini_api_key: Read from ``GEMINI_API_KEY``, the name Google
             uses, without our prefix. ``SecretStr`` keeps it out of logs.
+        chat_model: Gemini model that writes answers.
         embed_model: Gemini embedding model.
         embed_dimension: Vector size; fixed in the database schema.
         embed_texts_per_minute: Indexing speed. The Gemini free tier
@@ -36,6 +37,7 @@ class Settings(BaseSettings):
     gemini_api_key: SecretStr | None = Field(
         default=None, validation_alias="GEMINI_API_KEY"
     )
+    chat_model: str = "gemini-3.5-flash-lite"
     embed_model: str = "gemini-embedding-2"
     embed_dimension: int = 768
     embed_texts_per_minute: int = Field(default=80, gt=0)

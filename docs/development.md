@@ -17,8 +17,10 @@
     `~/.cache/askmydocs`.
   - `ASKMYDOCS_MAX_DOCUMENT_MB` — size limit of one document (PDF or
     pasted text); default 20.
-  - `GEMINI_API_KEY` — required for indexing; without it the app starts,
-    but documents end in `error`. Keys: https://aistudio.google.com/apikey
+  - `GEMINI_API_KEY` — required for indexing and chat; without it the app
+    starts, but both report an error. Keys: https://aistudio.google.com/apikey
+  - `ASKMYDOCS_CHAT_MODEL` — model that writes answers; default
+    `gemini-3.5-flash-lite`.
   - `ASKMYDOCS_EMBED_MODEL`, `ASKMYDOCS_EMBED_DIMENSION` — default
     `gemini-embedding-2`, 768. Changing either requires a new `app.db`.
   - `ASKMYDOCS_EMBED_TEXTS_PER_MINUTE` — indexing speed; default 80, the

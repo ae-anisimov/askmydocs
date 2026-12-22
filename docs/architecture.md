@@ -16,7 +16,10 @@ Only what the code does not show by itself.
 - **Backend numbers the context `[1]..[k]`** and builds the sources
   list itself; the LLM only places the markers.
 - **SSE** for chat answers; `sources` are sent before the text because
-  they are known right after retrieval.
+  they are known right after retrieval. They are all fragments given to
+  the LLM; the client shows the ones cited in the answer.
+- **Each question is independent**: no chat history is sent, so
+  follow-ups like "tell me more" are not understood.
 - **`BackgroundTasks`** for indexing, no task queue.
 - **Files are only PDFs**; plain text is pasted, not uploaded, and
   stored as a `.txt` file, so both kinds go through the same pipeline.
@@ -58,8 +61,7 @@ Only what the code does not show by itself.
 - `EventSource` supports only GET, so the frontend reads the SSE stream
   with `fetch`. Citation markers can be split across chunks (`[` + `2]`):
   render the accumulated text, not each piece.
-- Errors after streaming started go as an `error` event: the HTTP 200
-  is already sent.
+- All chat errors go as an `error` event: the HTTP 200 is already sent.
 - Document files are saved as `uploads/{id}.pdf` / `uploads/{id}.txt`
   in the data dir, never under the user-supplied name.
 - A PDF is recognized by its `%PDF-` header: the extension and

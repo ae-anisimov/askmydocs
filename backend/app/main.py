@@ -9,7 +9,7 @@ from fastapi import FastAPI
 from app.config import get_settings
 from app.db import init_db
 from app.logs import setup_logging
-from app.routes import documents, health
+from app.routes import chat, documents, health
 
 logger = logging.getLogger(__name__)
 
@@ -30,3 +30,4 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 app = FastAPI(title="Ask My Docs", lifespan=lifespan)
 app.include_router(health.router)
 app.include_router(documents.router)
+app.include_router(chat.router)

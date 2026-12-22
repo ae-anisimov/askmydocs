@@ -8,8 +8,8 @@ from fastapi.testclient import TestClient
 
 from app.config import get_settings
 from app.main import app
-from app.providers.gemini import get_embedder
-from tests.fakes import FakeEmbedder
+from app.providers.gemini import get_embedder, get_llm
+from tests.fakes import FakeEmbedder, FakeLLM
 
 
 @pytest.fixture
@@ -35,7 +35,16 @@ def embedder() -> Iterator[FakeEmbedder]:
     fake = FakeEmbedder()
     app.dependency_overrides[get_embedder] = lambda: fake
     yield fake
-    app.dependency_overrides.clear()
+    app.dependency_overrides.pop(get_embedder, None)
+
+
+@pytest.fixture(autouse=True)
+def llm() -> Iterator[FakeLLM]:
+    """Replace the Gemini LLM in every test."""
+    fake = FakeLLM()
+    app.dependency_overrides[get_llm] = lambda: fake
+    yield fake
+    app.dependency_overrides.pop(get_llm, None)
 
 
 @pytest.fixture

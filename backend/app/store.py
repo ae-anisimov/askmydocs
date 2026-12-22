@@ -165,6 +165,32 @@ def insert_chunk(
     )
 
 
+def search_chunks(
+    conn: sqlite3.Connection,
+    embedding: list[float],
+    embed_model: str,
+    limit: int,
+) -> list[sqlite3.Row]:
+    """Return the chunks closest to a vector, best first.
+
+    Args:
+        conn: Database connection.
+        embedding: Vector of the question.
+        embed_model: Model of the vector; documents indexed with another
+            one are skipped, their distances would be meaningless.
+        limit: Maximum number of chunks.
+    """
+    return conn.execute(
+        "SELECT c.id, c.document_id, d.title, c.page, c.text, v.distance "
+        "FROM vec_chunks v "
+        "JOIN chunks c ON c.id = v.rowid "
+        "JOIN documents d ON d.id = c.document_id "
+        "WHERE v.embedding MATCH ? AND v.k = ? AND d.embed_model = ? "
+        "ORDER BY v.distance",
+        (sqlite_vec.serialize_float32(embedding), limit, embed_model),
+    ).fetchall()
+
+
 def mark_document_ready(
     conn: sqlite3.Connection, document_id: int, embed_model: str
 ) -> bool:
