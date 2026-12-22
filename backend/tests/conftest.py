@@ -16,13 +16,14 @@ from tests.fakes import FakeEmbedder
 def data_dir(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> Iterator[Path]:
-    """Point the app at a temporary data dir, never the real one.
+    """Point the app at temporary data and log dirs, never the real ones.
 
     Settings are cached per process, so the cache is cleared before the
     test (to pick up the patched environment) and after it.
     """
     path = tmp_path / "data"
     monkeypatch.setenv("ASKMYDOCS_DATA_DIR", str(path))
+    monkeypatch.setenv("ASKMYDOCS_LOG_DIR", str(tmp_path / "logs"))
     get_settings.cache_clear()
     yield path
     get_settings.cache_clear()

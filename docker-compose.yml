@@ -9,10 +9,12 @@ services:
     environment:
       # Inside the container data always lives in /data (see volumes).
       ASKMYDOCS_DATA_DIR: /data
+      ASKMYDOCS_LOG_DIR: /logs
     volumes:
       # Host data dir: ASKMYDOCS_DATA_DIR from the shell or .env,
       # otherwise ~/.cache/askmydocs.
       - ${ASKMYDOCS_DATA_DIR:-${HOME}/.cache/askmydocs}:/data
+      - ./logs:/logs
       # Source code mounted for live reload during development.
       - ./backend:/app
     # Without the timeout a reload waits for running indexing tasks, and

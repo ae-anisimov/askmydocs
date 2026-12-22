@@ -1,5 +1,6 @@
 """SQLite connection handling with the sqlite-vec extension."""
 
+import logging
 import sqlite3
 from collections.abc import Iterator
 from pathlib import Path
@@ -10,6 +11,8 @@ from fastapi import Depends
 
 from app import store
 from app.config import Settings, get_settings
+
+logger = logging.getLogger(__name__)
 
 
 def connect(db_path: Path) -> sqlite3.Connection:
@@ -53,8 +56,12 @@ def init_db(db_path: Path, dimension: int) -> None:
         # Indexing runs in background tasks, which die with the server:
         # nothing will ever finish a document still in processing.
         with conn:
-            store.fail_processing_documents(
+            interrupted = store.fail_processing_documents(
                 conn, "Indexing was interrupted by a server restart"
+            )
+        if interrupted:
+            logger.warning(
+                "%s document(s) were interrupted by a restart", interrupted
             )
     finally:
         conn.close()

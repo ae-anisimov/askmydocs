@@ -1,6 +1,7 @@
 """Adding and deleting documents: the database row and the file."""
 
 import hashlib
+import logging
 import shutil
 import sqlite3
 from collections.abc import Callable
@@ -9,6 +10,8 @@ from typing import BinaryIO
 
 from app import store
 from app.config import Settings
+
+logger = logging.getLogger(__name__)
 
 PDF_MAGIC = b"%PDF-"
 READ_CHUNK_BYTES = 1024 * 1024
@@ -87,12 +90,14 @@ def add_pdf(
     with conn:
         document = store.restart_failed_document(conn, file_hash)
     if document is not None:
+        logger.info("Document %s: failed before, retrying", document["id"])
         return document, True
     document = store.get_document_by_hash(conn, file_hash)
     if document is None:
         # Deleted by another request a moment ago: start over.
         file.seek(0)
         return add_pdf(conn, settings, filename, file)
+    logger.info("Document %s: same file uploaded again", document["id"])
     return document, False
 
 
@@ -140,6 +145,7 @@ def delete_document(
     document_path(settings, document_id, document["kind"]).unlink(
         missing_ok=True
     )
+    logger.info("Document %s: deleted", document_id)
 
 
 def _add_document(
@@ -178,6 +184,10 @@ def _add_document(
         if path is not None:
             path.unlink(missing_ok=True)
         raise
+    if document is not None:
+        logger.info(
+            "Document %s: added, %s, %s bytes", document["id"], kind, size
+        )
     return document
 
 

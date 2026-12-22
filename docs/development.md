@@ -9,6 +9,8 @@
   data dir: `ASKMYDOCS_DATA_DIR` on the host (default
   `~/.cache/askmydocs`), mounted as `/data` in the container. Code gets
   the path only from `Settings.data_dir`.
+- Logs: `logs/app.log` in the repo root (git-ignored, rotated) and
+  `docker compose logs`.
 - Secrets and local overrides go in `.env` in the repo root (optional,
   never committed). Variables:
   - `ASKMYDOCS_DATA_DIR` — host data dir, absolute path; default
@@ -46,4 +48,6 @@ changing requirements.
 - DB access is sync `sqlite3`: DB endpoints are plain `def`; inside
   `async def` use `run_in_threadpool`.
 - Tests (pytest) never call real APIs: use the fake provider.
+- Logs: `logging.getLogger(__name__)`, `%s` arguments, ids only; never
+  log document text, titles, questions or keys.
 - Changing a decision from `architecture.md` updates that file.

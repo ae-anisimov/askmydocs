@@ -17,6 +17,7 @@ class Settings(BaseSettings):
         data_dir: Directory for every file the app creates: the database,
             uploaded documents and anything else. In Docker it points to
             the mounted volume.
+        log_dir: Directory for log files.
         max_document_mb: Size limit of one document (an uploaded PDF or
             pasted text), in megabytes.
         gemini_api_key: Read from ``GEMINI_API_KEY``, the name Google
@@ -30,6 +31,7 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_prefix="ASKMYDOCS_")
 
     data_dir: Path = Path.home() / ".cache" / "askmydocs"
+    log_dir: Path = Path("logs")
     max_document_mb: int = 20
     gemini_api_key: SecretStr | None = Field(
         default=None, validation_alias="GEMINI_API_KEY"

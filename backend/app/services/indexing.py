@@ -2,6 +2,7 @@
 
 import logging
 import sqlite3
+import time
 from contextlib import closing
 
 from app import store
@@ -28,9 +29,10 @@ def index_document(
         try:
             _index(conn, settings, embedder, document_id)
         except (ExtractionError, ProviderError) as exc:
+            logger.warning("Document %s: not indexed: %s", document_id, exc)
             _fail(conn, document_id, str(exc))
         except Exception:
-            logger.exception("Indexing document %s failed", document_id)
+            logger.exception("Document %s: indexing crashed", document_id)
             _fail(conn, document_id, "Unexpected error during indexing")
 
 
@@ -46,7 +48,15 @@ def _index(
     if document is None:
         return
     path = document_path(settings, document_id, document["kind"])
-    chunks = split_pages(extract_pages(path.read_bytes(), document["kind"]))
+    started = time.monotonic()
+    pages = extract_pages(path.read_bytes(), document["kind"])
+    chunks = split_pages(pages)
+    logger.info(
+        "Document %s: indexing %s chunks from %s pages",
+        document_id,
+        len(chunks),
+        len(pages),
+    )
     # The slow network part stays outside the transaction: SQLite has
     # one writer, and holding the lock would block every other request.
     vectors: list[list[float]] = []
@@ -56,8 +66,14 @@ def _index(
         vectors += batch
         # Deleting a document is how the user cancels its indexing.
         if store.get_document(conn, document_id) is None:
-            logger.info("Document %s deleted, indexing stopped", document_id)
+            logger.info("Document %s: indexing stopped", document_id)
             return
+        logger.info(
+            "Document %s: embedded %s/%s",
+            document_id,
+            len(vectors),
+            len(chunks),
+        )
     with conn:
         # The document could be deleted after the last check.
         if not store.mark_document_ready(conn, document_id, embedder.model):
@@ -66,6 +82,11 @@ def _index(
             store.insert_chunk(
                 conn, document_id, chunk.page, chunk.text, vector
             )
+    logger.info(
+        "Document %s: ready in %.1f s",
+        document_id,
+        time.monotonic() - started,
+    )
 
 
 def _fail(conn: sqlite3.Connection, document_id: int, error: str) -> None:

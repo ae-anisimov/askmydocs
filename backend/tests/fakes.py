@@ -2,8 +2,6 @@
 
 from collections.abc import Iterator
 
-from app.providers.base import ProviderError
-
 DIMENSION = 768
 
 
@@ -13,7 +11,7 @@ class FakeEmbedder:
     model = "fake"
 
     def __init__(self) -> None:
-        self.error: ProviderError | None = None
+        self.error: Exception | None = None
 
     def embed_documents(
         self, title: str, texts: list[str]
