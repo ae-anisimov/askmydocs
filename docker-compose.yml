@@ -15,5 +15,8 @@ services:
       - ${ASKMYDOCS_DATA_DIR:-${HOME}/.cache/askmydocs}:/data
       # Source code mounted for live reload during development.
       - ./backend:/app
+    # Without the timeout a reload waits for running indexing tasks, and
+    # the server is down for minutes.
     command: >
       uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+      --timeout-graceful-shutdown 3

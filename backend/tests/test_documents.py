@@ -1,14 +1,18 @@
 """Tests for adding, listing and deleting documents."""
 
+from contextlib import closing
 from pathlib import Path
 
 import httpx2
 import pytest
 from fastapi.testclient import TestClient
 
+from app import store
+from app.config import get_settings
+from app.db import connect
 from app.main import app
 
-# Only the header matters until indexing parses PDFs.
+# Enough to be accepted; indexing is covered in test_indexing.py.
 PDF_BYTES = b"%PDF-1.4\nfake body\n%%EOF\n"
 
 
@@ -58,9 +62,9 @@ def test_upload_rejects_too_large_file(
         response = upload(client, "big.pdf", data)
 
         assert response.status_code == 413
-        # Neither a row nor a partial file is left behind.
+        # Neither a row nor a file is left behind.
         assert client.get("/documents").json() == []
-        assert list((data_dir / "uploads").iterdir()) == []
+        assert not (data_dir / "uploads").exists()
 
 
 def test_add_text_saves_txt_file(
@@ -119,13 +123,14 @@ def test_delete_missing_document_returns_404(client: TestClient) -> None:
 
 
 def test_startup_fails_interrupted_documents(data_dir: Path) -> None:
-    with TestClient(app) as client:
-        document = upload(client, "a.pdf", PDF_BYTES).json()
+    with TestClient(app):
+        # As if the server died before the indexing task finished.
+        with closing(connect(get_settings().db_path)) as conn, conn:
+            row = store.insert_document(conn, "a.pdf", "pdf", 1)
 
-    # A restart: the document is still processing, nothing will finish it.
     with TestClient(app) as client:
         (restarted,) = client.get("/documents").json()
 
-    assert restarted["id"] == document["id"]
+    assert restarted["id"] == row["id"]
     assert restarted["status"] == "error"
     assert restarted["error"]

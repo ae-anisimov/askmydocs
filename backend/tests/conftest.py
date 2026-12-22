@@ -8,6 +8,8 @@ from fastapi.testclient import TestClient
 
 from app.config import get_settings
 from app.main import app
+from app.providers.gemini import get_embedder
+from tests.fakes import FakeEmbedder
 
 
 @pytest.fixture
@@ -24,6 +26,15 @@ def data_dir(
     get_settings.cache_clear()
     yield path
     get_settings.cache_clear()
+
+
+@pytest.fixture(autouse=True)
+def embedder() -> Iterator[FakeEmbedder]:
+    """Replace Gemini in every test, so none can call the real API."""
+    fake = FakeEmbedder()
+    app.dependency_overrides[get_embedder] = lambda: fake
+    yield fake
+    app.dependency_overrides.clear()
 
 
 @pytest.fixture

@@ -20,6 +20,9 @@ Only what the code does not show by itself.
 - **`BackgroundTasks`** for indexing, no task queue.
 - **Files are only PDFs**; plain text is pasted, not uploaded, and
   stored as a `.txt` file, so both kinds go through the same pipeline.
+- **Duplicate PDFs** are found by SHA-256 of the content: the existing
+  document is returned, a failed one is indexed again. Pasted text is
+  not checked.
 - **No migrations**: tables are created with `IF NOT EXISTS`; after a
   schema change delete `app.db` and add the documents again.
 - **Docker Compose** for running and testing; runtime data lives
@@ -32,13 +35,25 @@ Only what the code does not show by itself.
   the host. Run the backend and tests only in Docker.
 - The vector dimension is fixed in the `vec0` schema. Changing the
   embedding model requires re-indexing (`documents.embed_model`).
+- `gemini-embedding-2` merges a plain list of strings into one vector:
+  wrap each text in its own `Content`. It has no `task_type`; the role
+  (document / query) is a text prefix.
+- Document ids are `AUTOINCREMENT`: SQLite otherwise reuses the id of a
+  deleted document, and its late indexing task would write into a new
+  one.
 - `vec0` virtual tables ignore `ON DELETE CASCADE`: delete a document's
   vectors explicitly, in the same transaction.
 - Indexing writes chunks and vectors in one transaction: a document is
-  either fully indexed or has none.
+  either fully indexed or has none. Embedding calls stay outside it, so
+  the write lock is not held during network waits.
+- There is no separate cancel: deleting a document stops its indexing,
+  which checks between embedding batches that the row still exists.
 - Background tasks die with the server: on startup, documents left in
   `processing` are marked `error`.
-- Gemini free tier has low rate limits: embed in batches, retry on 429.
+- The Gemini free tier allows 100 embedded texts per minute, and every
+  text of a batch counts. One `RateLimiter` per process paces indexing
+  below that, leaving room for questions; the SDK retries 429 and 5xx
+  itself (`HttpRetryOptions`).
 - `EventSource` supports only GET, so the frontend reads the SSE stream
   with `fetch`. Citation markers can be split across chunks (`[` + `2]`):
   render the accumulated text, not each piece.

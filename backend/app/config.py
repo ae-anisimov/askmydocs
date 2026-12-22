@@ -3,6 +3,7 @@
 from functools import lru_cache
 from pathlib import Path
 
+from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -18,12 +19,24 @@ class Settings(BaseSettings):
             the mounted volume.
         max_document_mb: Size limit of one document (an uploaded PDF or
             pasted text), in megabytes.
+        gemini_api_key: Read from ``GEMINI_API_KEY``, the name Google
+            uses, without our prefix. ``SecretStr`` keeps it out of logs.
+        embed_model: Gemini embedding model.
+        embed_dimension: Vector size; fixed in the database schema.
+        embed_texts_per_minute: Indexing speed. The Gemini free tier
+            allows 100 texts per minute; the rest is left for questions.
     """
 
     model_config = SettingsConfigDict(env_prefix="ASKMYDOCS_")
 
     data_dir: Path = Path.home() / ".cache" / "askmydocs"
     max_document_mb: int = 20
+    gemini_api_key: SecretStr | None = Field(
+        default=None, validation_alias="GEMINI_API_KEY"
+    )
+    embed_model: str = "gemini-embedding-2"
+    embed_dimension: int = 768
+    embed_texts_per_minute: int = Field(default=80, gt=0)
 
     @property
     def db_path(self) -> Path:

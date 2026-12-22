@@ -16,7 +16,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     """Prepare the data directory and database before serving."""
     settings = get_settings()
     settings.data_dir.mkdir(parents=True, exist_ok=True)
-    init_db(settings.db_path)
+    init_db(settings.db_path, settings.embed_dimension)
     yield
 
 

@@ -34,7 +34,7 @@ def connect(db_path: Path) -> sqlite3.Connection:
     return conn
 
 
-def init_db(db_path: Path) -> None:
+def init_db(db_path: Path, dimension: int) -> None:
     """Prepare the database file on application startup.
 
     Switches the file to WAL mode, creates missing tables and fails
@@ -42,13 +42,14 @@ def init_db(db_path: Path) -> None:
 
     Args:
         db_path: Path to the database file; created if missing.
+        dimension: Size of the embedding vectors.
     """
     conn = connect(db_path)
     try:
         # WAL lets readers work while a background task writes. The mode
         # is stored in the file, so setting it once is enough.
         conn.execute("PRAGMA journal_mode = WAL")
-        store.create_schema(conn)
+        store.create_schema(conn, dimension)
         # Indexing runs in background tasks, which die with the server:
         # nothing will ever finish a document still in processing.
         with conn:

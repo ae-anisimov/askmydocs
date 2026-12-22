@@ -4,3 +4,7 @@ pydantic-settings==2.16.4
 sqlite-vec==0.1.9
 # Parses multipart/form-data for file uploads.
 python-multipart==0.0.37
+# Text extraction from PDFs, page by page.
+pypdf==7.4.2
+# Gemini SDK: embeddings and LLM.
+google-genai==3.12.0

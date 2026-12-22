@@ -15,6 +15,12 @@
     `~/.cache/askmydocs`.
   - `ASKMYDOCS_MAX_DOCUMENT_MB` — size limit of one document (PDF or
     pasted text); default 20.
+  - `GEMINI_API_KEY` — required for indexing; without it the app starts,
+    but documents end in `error`. Keys: https://aistudio.google.com/apikey
+  - `ASKMYDOCS_EMBED_MODEL`, `ASKMYDOCS_EMBED_DIMENSION` — default
+    `gemini-embedding-2`, 768. Changing either requires a new `app.db`.
+  - `ASKMYDOCS_EMBED_TEXTS_PER_MINUTE` — indexing speed; default 80, the
+    free tier allows 100. Raise it on a paid tier.
 - Tests leave nothing in the repo: temp data in pytest's `tmp_path`,
   pytest cache in `/tmp` of the container.
 

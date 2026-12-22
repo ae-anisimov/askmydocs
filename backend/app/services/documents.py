@@ -1,5 +1,7 @@
 """Adding and deleting documents: the database row and the file."""
 
+import hashlib
+import shutil
 import sqlite3
 from collections.abc import Callable
 from pathlib import Path
@@ -9,7 +11,7 @@ from app import store
 from app.config import Settings
 
 PDF_MAGIC = b"%PDF-"
-COPY_CHUNK_BYTES = 1024 * 1024
+READ_CHUNK_BYTES = 1024 * 1024
 
 
 class DocumentError(Exception):
@@ -43,17 +45,21 @@ def add_pdf(
     settings: Settings,
     filename: str,
     file: BinaryIO,
-) -> sqlite3.Row:
-    """Store an uploaded PDF and register it in ``processing`` status.
+) -> tuple[sqlite3.Row, bool]:
+    """Store an uploaded PDF, unless the same file is already stored.
+
+    Files are compared by content, so a renamed copy is a duplicate too.
+    A duplicate of a failed document restarts it: uploading the file
+    again is the natural way to retry.
 
     Args:
         conn: Database connection.
         settings: Application settings.
         filename: Original file name, kept as the document title.
-        file: The uploaded file, read from the current position.
+        file: The uploaded file, seekable.
 
     Returns:
-        The new document row.
+        The document row and whether it needs indexing.
 
     Raises:
         UnsupportedDocument: The name or the content is not a PDF.
@@ -63,15 +69,31 @@ def add_pdf(
     # bytes of the content are a more honest check.
     if not filename.lower().endswith(".pdf"):
         raise UnsupportedDocument("Only PDF files can be uploaded")
-    head = file.read(len(PDF_MAGIC))
-    if head != PDF_MAGIC:
+    if file.read(len(PDF_MAGIC)) != PDF_MAGIC:
         raise UnsupportedDocument("The file is not a valid PDF")
     file.seek(0)
+    size, file_hash = _measure(file, settings)
+    file.seek(0)
 
-    def write(path: Path) -> int:
-        return _copy_limited(file, path, settings)
+    def write(path: Path) -> None:
+        with path.open("wb") as target:
+            shutil.copyfileobj(file, target)
 
-    return _add_document(conn, settings, filename, "pdf", write)
+    document = _add_document(
+        conn, settings, filename, "pdf", size, write, file_hash
+    )
+    if document is not None:
+        return document, True
+    with conn:
+        document = store.restart_failed_document(conn, file_hash)
+    if document is not None:
+        return document, True
+    document = store.get_document_by_hash(conn, file_hash)
+    if document is None:
+        # Deleted by another request a moment ago: start over.
+        file.seek(0)
+        return add_pdf(conn, settings, filename, file)
+    return document, False
 
 
 def add_text(
@@ -86,11 +108,13 @@ def add_text(
     if len(data) > settings.max_document_bytes:
         raise DocumentTooLarge(_too_large_message(settings))
 
-    def write(path: Path) -> int:
+    def write(path: Path) -> None:
         path.write_bytes(data)
-        return len(data)
 
-    return _add_document(conn, settings, title, "text", write)
+    document = _add_document(conn, settings, title, "text", len(data), write)
+    # Without a hash there is nothing to conflict with.
+    assert document is not None
+    return document
 
 
 def list_documents(conn: sqlite3.Connection) -> list[sqlite3.Row]:
@@ -123,8 +147,10 @@ def _add_document(
     settings: Settings,
     title: str,
     kind: str,
-    write: Callable[[Path], int],
-) -> sqlite3.Row:
+    size: int,
+    write: Callable[[Path], None],
+    file_hash: str | None = None,
+) -> sqlite3.Row | None:
     """Insert the row and write the file as one unit.
 
     The id is needed for the file name, so the row is inserted first;
@@ -133,16 +159,21 @@ def _add_document(
     row never exists without its file and vice versa.
 
     Args:
-        write: Writes the file to the given path and returns its size.
+        write: Writes the file to the given path.
+
+    Returns:
+        The new row, or ``None`` if the hash is already in the database.
     """
     settings.uploads_dir.mkdir(parents=True, exist_ok=True)
     path: Path | None = None
     try:
         with conn:
-            document_id = store.insert_document(conn, title, kind, 0)
-            path = document_path(settings, document_id, kind)
-            size = write(path)
-            document = store.set_document_size(conn, document_id, size)
+            document = store.insert_document(
+                conn, title, kind, size, file_hash
+            )
+            if document is not None:
+                path = document_path(settings, document["id"], kind)
+                write(path)
     except BaseException:
         if path is not None:
             path.unlink(missing_ok=True)
@@ -150,25 +181,20 @@ def _add_document(
     return document
 
 
-def _copy_limited(source: BinaryIO, path: Path, settings: Settings) -> int:
-    """Copy a stream to a file in chunks, stopping past the size limit.
-
-    Chunks keep memory flat however large the file is.
-
-    Returns:
-        The number of bytes written.
+def _measure(file: BinaryIO, settings: Settings) -> tuple[int, str]:
+    """Return the size and SHA-256 of a stream, reading it in chunks.
 
     Raises:
         DocumentTooLarge: The stream exceeds the size limit.
     """
     size = 0
-    with path.open("wb") as target:
-        while chunk := source.read(COPY_CHUNK_BYTES):
-            size += len(chunk)
-            if size > settings.max_document_bytes:
-                raise DocumentTooLarge(_too_large_message(settings))
-            target.write(chunk)
-    return size
+    digest = hashlib.sha256()
+    while chunk := file.read(READ_CHUNK_BYTES):
+        size += len(chunk)
+        if size > settings.max_document_bytes:
+            raise DocumentTooLarge(_too_large_message(settings))
+        digest.update(chunk)
+    return size, digest.hexdigest()
 
 
 def _too_large_message(settings: Settings) -> str:
