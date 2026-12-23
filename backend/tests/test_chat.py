@@ -8,6 +8,7 @@ from fastapi.testclient import TestClient
 from app.main import app
 from app.providers.base import ProviderError
 from app.providers.factory import get_llm
+from app.rag.prompt import CITATION_REMINDER
 from tests.fakes import FakeEmbedder, FakeLLM
 from tests.pdf import make_pdf
 
@@ -52,7 +53,9 @@ def test_answer_is_streamed_after_sources(
     assert "".join(data["text"] for _, data in events[1:3]) == "Answer [1]"
     # The LLM sees the same numbers as the client.
     assert "[1] (a.pdf, page 2)\ncats sleep" in llm.prompt
-    assert llm.prompt.endswith("Question: cats sleep")
+    assert llm.prompt.endswith(
+        f"Question: cats sleep\n\n{CITATION_REMINDER}"
+    )
 
 
 def test_sources_are_limited_and_ordered(client: TestClient) -> None:

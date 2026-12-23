@@ -68,3 +68,28 @@ without `-V` the frontend keeps the old `node_modules` volume.
 - Frontend tests (Vitest) cover only parsing: the SSE stream and
   citations. They lie next to the code as `*.test.ts`.
 - Changing a decision from `architecture.md` updates that file.
+
+## Branches and releases
+
+- `develop` is the default branch, `main` holds releases. Work is done on
+  `feature/*` branches and merged into `develop` through a pull request
+  with **squash**. CI runs on every pull request into `develop` and every
+  push to it.
+- Notable changes go to `[Unreleased]` in `CHANGELOG.md`.
+- The README screenshots are taken by hand: 1280 px wide, light and dark.
+
+To release version X.Y.Z:
+
+1. In `CHANGELOG.md` rename `[Unreleased]` to `[X.Y.Z] - YYYY-MM-DD` and
+   start a new empty `[Unreleased]` above it; merge into `develop`.
+2. Open a pull request from `develop` into `main` and merge it with a
+   **merge commit**. Squash or rebase would give `main` commits that
+   `develop` does not have, and the branches would diverge.
+3. Tag the merge commit. The release workflow tests it and publishes the
+   GitHub release with the notes from the changelog:
+
+   ```bash
+   git fetch origin
+   git tag -a vX.Y.Z origin/main -m vX.Y.Z
+   git push origin vX.Y.Z
+   ```

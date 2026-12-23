@@ -6,6 +6,7 @@ import zlib
 from collections.abc import Iterator
 
 from app.providers.base import ProviderError
+from app.rag.prompt import CITATION_REMINDER
 
 # Slow enough to see the processing status and the streaming in the UI.
 BATCH_SIZE = 20
@@ -54,6 +55,7 @@ class OfflineLLM:
     def stream(self, system: str, prompt: str) -> Iterator[str]:
         """See ``LLM.stream``."""
         question = prompt.rsplit("Question: ", 1)[-1]
+        question = question.removesuffix(CITATION_REMINDER).strip()
         if "/empty" in question:
             answer = "The documents do not contain the answer."
         else:
