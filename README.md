@@ -13,6 +13,7 @@ says so instead of making one up.
 - See the status of each document: processing, ready or error.
 - Ask questions in a chat and watch the answer being written.
 - Click a citation to open the document at the page it comes from.
+- Light and dark theme: follows the system until you switch it.
 - Delete a document at any moment, even while it is being processed.
 
 ## License

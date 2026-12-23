@@ -4,6 +4,12 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <script>
+      // Before the first paint, so the page does not flash in the system
+      // theme. The key is the same as in src/useTheme.ts.
+      document.documentElement.style.colorScheme =
+        localStorage.getItem('theme') ?? ''
+    </script>
     <title>Ask My Docs</title>
   </head>
   <body>
