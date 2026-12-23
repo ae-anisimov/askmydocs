@@ -48,7 +48,7 @@ def test_answer_is_streamed_after_sources(
     ]
     best = events[0][1]["sources"][0]
     assert (best["number"], best["title"]) == (1, "a.pdf")
-    assert (best["page"], best["text"].strip()) == (2, "cats sleep")
+    assert best["page"] == 2
     assert "".join(data["text"] for _, data in events[1:3]) == "Answer [1]"
     # The LLM sees the same numbers as the client.
     assert "[1] (a.pdf, page 2)\ncats sleep" in llm.prompt

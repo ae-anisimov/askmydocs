@@ -11,6 +11,8 @@ says so instead of making one up.
 
 - Upload several PDF files at once by drag and drop, or paste text.
 - See the status of each document: processing, ready or error.
+- Ask questions in a chat and watch the answer being written.
+- Click a citation to open the document at the page it comes from.
 - Delete a document at any moment, even while it is being processed.
 
 ## License

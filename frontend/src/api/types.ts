@@ -12,3 +12,21 @@ export interface DocumentInfo {
   error: string | null
   created_at: string
 }
+
+/**
+ * Where a fragment given to the LLM comes from; `[number]` in the answer
+ * cites it.
+ */
+export interface Source {
+  number: number
+  document_id: number
+  title: string
+  page: number | null
+}
+
+/** Events of the answer stream, with the SSE event name as `type`. */
+export type ChatEvent =
+  | { type: 'sources'; sources: Source[] }
+  | { type: 'delta'; text: string }
+  | { type: 'done' }
+  | { type: 'error'; message: string }

@@ -18,6 +18,9 @@ Only what the code does not show by itself.
 - **SSE** for chat answers; `sources` are sent before the text because
   they are known right after retrieval. They are all fragments given to
   the LLM; the client shows the ones cited in the answer.
+- **Sources link to the original file** at the cited page
+  (`/documents/{id}/file#page=N`) instead of showing the fragment: text
+  extracted from a PDF has no layout and reads badly.
 - **Each question is independent**: no chat history is sent, so
   follow-ups like "tell me more" are not understood.
 - **`BackgroundTasks`** for indexing, no task queue.
@@ -66,6 +69,11 @@ Only what the code does not show by itself.
 - `EventSource` supports only GET, so the frontend reads the SSE stream
   with `fetch`. Citation markers can be split across chunks (`[` + `2]`):
   render the accumulated text, not each piece.
+- Answers are untrusted: a document can carry instructions for the LLM.
+  The chat shows no raw HTML and no images, because an image URL is
+  requested at once and could carry data to someone's server.
+- `[n]` is replaced in the parsed Markdown tree, not in the source text:
+  `items[1]` in code is not a citation.
 - All chat errors go as an `error` event: the HTTP 200 is already sent.
 - Document files are saved as `uploads/{id}.pdf` / `uploads/{id}.txt`
   in the data dir, never under the user-supplied name.

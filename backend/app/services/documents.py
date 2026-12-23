@@ -127,6 +127,22 @@ def list_documents(conn: sqlite3.Connection) -> list[sqlite3.Row]:
     return store.list_documents(conn)
 
 
+def get_document_file(
+    conn: sqlite3.Connection, settings: Settings, document_id: int
+) -> tuple[sqlite3.Row, Path]:
+    """Return a document's row and the path of its file.
+
+    Raises:
+        DocumentNotFound: No document with this id, or its file is lost.
+    """
+    document = store.get_document(conn, document_id)
+    if document is not None:
+        path = document_path(settings, document_id, document["kind"])
+        if path.is_file():
+            return document, path
+    raise DocumentNotFound(f"Document {document_id} not found")
+
+
 def delete_document(
     conn: sqlite3.Connection, settings: Settings, document_id: int
 ) -> None:

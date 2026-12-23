@@ -5,6 +5,7 @@ from typing import Annotated
 
 from fastapi import (
     APIRouter, BackgroundTasks, Depends, HTTPException, Response, UploadFile)
+from fastapi.responses import FileResponse
 
 from app.config import Settings, get_settings
 from app.db import get_db
@@ -74,6 +75,27 @@ def list_documents(conn: Db) -> list[DocumentOut]:
         DocumentOut.model_validate(dict(row))
         for row in documents.list_documents(conn)
     ]
+
+
+@router.get("/{document_id}/file")
+def get_document_file(
+    document_id: int, conn: Db, settings: AppSettings
+) -> FileResponse:
+    """Return the original file for viewing in the browser."""
+    try:
+        row, path = documents.get_document_file(conn, settings, document_id)
+    except documents.DocumentNotFound as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    is_pdf = row["kind"] == "pdf"
+    return FileResponse(
+        path,
+        media_type="application/pdf" if is_pdf else "text/plain",
+        filename=row["title"] if is_pdf else f"{row['title']}.txt",
+        # Open in the tab; the default is to download.
+        content_disposition_type="inline",
+        # The user's text must never be guessed to be an HTML page.
+        headers={"X-Content-Type-Options": "nosniff"},
+    )
 
 
 @router.delete("/{document_id}", status_code=204)

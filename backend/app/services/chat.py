@@ -68,7 +68,6 @@ def _answer(
                 document_id=row["document_id"],
                 title=row["title"],
                 page=row["page"],
-                text=row["text"],
             )
             for number, row in enumerate(rows, start=1)
         ]

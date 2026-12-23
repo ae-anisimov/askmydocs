@@ -1,7 +1,9 @@
-/* Each column scrolls on its own, the page itself does not. */
+/* Each column scrolls on its own. The page scrolls only sideways, when
+   the window is narrower than the minimum. */
 .layout {
   display: grid;
   grid-template-columns: 300px minmax(0, 1fr);
+  min-width: 760px;
   height: 100dvh;
 }
 
@@ -19,17 +21,4 @@
 
 .chat {
   min-height: 0;
-  padding: 20px;
-}
-
-@media (max-width: 720px) {
-  .layout {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: 40dvh minmax(0, 1fr);
-  }
-
-  .documents {
-    border-right: none;
-    border-bottom: 1px solid var(--border);
-  }
 }

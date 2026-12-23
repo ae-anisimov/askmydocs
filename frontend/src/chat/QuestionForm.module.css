@@ -1,0 +1,40 @@
+.form {
+  display: flex;
+  gap: 8px;
+  align-items: flex-end;
+  padding: 8px;
+  border: 1px solid var(--text-muted);
+  border-radius: 12px;
+}
+
+.form:focus-within {
+  border-color: var(--accent);
+}
+
+.input {
+  flex: 1;
+  min-width: 0;
+  max-height: 160px;
+  padding: 6px;
+  /* Grows with the text; where unsupported, the field just scrolls. */
+  field-sizing: content;
+  resize: none;
+  background: none;
+  border: none;
+  outline: none;
+}
+
+.button {
+  flex: none;
+  padding: 6px 16px;
+  color: var(--surface);
+  background: var(--accent);
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}

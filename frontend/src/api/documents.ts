@@ -28,6 +28,13 @@ export async function uploadPdf(
   return { duplicate: response.status === 200 }
 }
 
+/** Returns the address of the original file, opened at the given page. */
+export function documentFileUrl(id: number, page: number | null): string {
+  // `#page` is understood by the PDF viewer of the browser.
+  const hash = page === null ? '' : `#page=${page}`
+  return `/api/documents/${id}/file${hash}`
+}
+
 /** Adds pasted text as a document. */
 export async function addText(title: string, text: string): Promise<void> {
   await request('/documents/text', {

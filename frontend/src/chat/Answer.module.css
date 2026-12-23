@@ -1,0 +1,77 @@
+.answer {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.text {
+  overflow-wrap: anywhere;
+  line-height: 1.65;
+}
+
+.text > * {
+  margin: 0 0 10px;
+}
+
+.text > :last-child {
+  margin-bottom: 0;
+}
+
+.text ul,
+.text ol {
+  padding-left: 22px;
+}
+
+.text a {
+  color: var(--accent);
+}
+
+.text code {
+  padding: 1px 4px;
+  font-size: 0.9em;
+  background: var(--surface-muted);
+  border-radius: 4px;
+}
+
+.text pre {
+  padding: 12px;
+  overflow-x: auto;
+  background: var(--surface-muted);
+  border-radius: 8px;
+}
+
+.text pre code {
+  padding: 0;
+  background: none;
+}
+
+.text .citation {
+  display: inline-block;
+  min-width: 20px;
+  margin: 0 2px;
+  padding: 0 5px;
+  font-size: 12px;
+  line-height: 18px;
+  text-align: center;
+  text-decoration: none;
+  background: var(--accent-soft);
+  border-radius: 4px;
+}
+
+.text .citation:hover {
+  color: var(--surface);
+  background: var(--accent);
+}
+
+.note,
+.error {
+  font-size: 14px;
+}
+
+.note {
+  color: var(--text-muted);
+}
+
+.error {
+  color: var(--danger);
+}

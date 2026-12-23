@@ -44,13 +44,15 @@ class ChatRequest(BaseModel):
 
 
 class Source(BaseModel):
-    """A fragment given to the LLM; ``[number]`` in the answer cites it."""
+    """Where a fragment given to the LLM comes from.
+
+    ``[number]`` in the answer cites it.
+    """
 
     number: int
     document_id: int
     title: str
     page: int | None
-    text: str
 
 
 class ChatEvent(BaseModel):

@@ -106,6 +106,32 @@ def test_list_documents_newest_first(client: TestClient) -> None:
     assert ids == [second["id"], first["id"]]
 
 
+def test_get_file_opens_in_browser(client: TestClient) -> None:
+    pdf = upload(client, "отчёт.pdf", PDF_BYTES).json()
+    text = client.post(
+        "/documents/text", json={"title": "a", "text": "<b>Привет</b>"}
+    ).json()
+
+    pdf_file = client.get(f"/documents/{pdf['id']}/file")
+    text_file = client.get(f"/documents/{text['id']}/file")
+
+    assert pdf_file.content == PDF_BYTES
+    assert pdf_file.headers["content-type"] == "application/pdf"
+    assert pdf_file.headers["content-disposition"].startswith("inline")
+    assert text_file.text == "<b>Привет</b>"
+    assert text_file.headers["content-type"] == "text/plain; charset=utf-8"
+
+
+def test_get_missing_file_returns_404(
+    client: TestClient, data_dir: Path
+) -> None:
+    document_id = upload(client, "a.pdf", PDF_BYTES).json()["id"]
+    (data_dir / "uploads" / f"{document_id}.pdf").unlink()
+
+    assert client.get(f"/documents/{document_id}/file").status_code == 404
+    assert client.get("/documents/999/file").status_code == 404
+
+
 def test_delete_document_removes_row_and_file(
     client: TestClient, data_dir: Path
 ) -> None:

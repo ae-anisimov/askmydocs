@@ -41,6 +41,7 @@
 docker compose up --build                         # both, live reload
 docker compose run --rm backend python -m pytest  # backend tests
 docker compose exec frontend npm run check        # frontend types
+docker compose exec frontend npm test             # frontend tests
 ```
 
 App: http://localhost:5173, Swagger UI: http://localhost:8000/docs.
@@ -64,4 +65,6 @@ without `-V` the frontend keeps the old `node_modules` volume.
 - Frontend: components only render, state lives in `use*` hooks, requests
   only in `src/api/`. Styles are CSS Modules next to the component,
   colors are variables from `src/index.css`.
+- Frontend tests (Vitest) cover only parsing: the SSE stream and
+  citations. They lie next to the code as `*.test.ts`.
 - Changing a decision from `architecture.md` updates that file.
