@@ -17,7 +17,7 @@ from app.config import get_settings
 from app.db import connect
 from app.main import app
 from app.providers.base import ProviderError
-from app.providers.gemini import get_embedder
+from app.providers.factory import get_embedder
 from app.services.indexing import index_document
 from tests.fakes import FakeEmbedder
 from tests.pdf import make_pdf

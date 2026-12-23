@@ -57,10 +57,10 @@ Only what the code does not show by itself.
   which checks between embedding batches that the row still exists.
 - Background tasks die with the server: on startup, documents left in
   `processing` are marked `error`.
-- The Gemini free tier allows 100 embedded texts per minute, and every
-  text of a batch counts. One `RateLimiter` per process paces indexing
-  below that, leaving room for questions; the SDK retries 429 and 5xx
-  itself (`HttpRetryOptions`).
+- The Gemini free tier allows 100 embedded texts per minute and 1000 per
+  day; every text of a batch and every question count. One `RateLimiter`
+  per process paces indexing. We handle 429 ourselves: a per-minute limit
+  is waited out, a daily one fails at once. The SDK retries 5xx.
 - `EventSource` supports only GET, so the frontend reads the SSE stream
   with `fetch`. Citation markers can be split across chunks (`[` + `2]`):
   render the accumulated text, not each piece.

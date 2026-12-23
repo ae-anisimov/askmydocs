@@ -8,7 +8,7 @@ from fastapi.testclient import TestClient
 
 from app.config import get_settings
 from app.main import app
-from app.providers.gemini import get_embedder, get_llm
+from app.providers.factory import get_embedder, get_llm
 from tests.fakes import FakeEmbedder, FakeLLM
 
 
@@ -24,6 +24,8 @@ def data_dir(
     path = tmp_path / "data"
     monkeypatch.setenv("ASKMYDOCS_DATA_DIR", str(path))
     monkeypatch.setenv("ASKMYDOCS_LOG_DIR", str(tmp_path / "logs"))
+    # Compose passes the developer's .env to the test container too.
+    monkeypatch.delenv("ASKMYDOCS_OFFLINE", raising=False)
     get_settings.cache_clear()
     yield path
     get_settings.cache_clear()

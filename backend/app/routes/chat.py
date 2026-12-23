@@ -9,7 +9,7 @@ from fastapi.sse import EventSourceResponse, ServerSentEvent
 
 from app.db import get_db
 from app.providers.base import LLM, Embedder
-from app.providers.gemini import get_embedder, get_llm
+from app.providers.factory import get_embedder, get_llm
 from app.schemas import ChatRequest
 from app.services.chat import answer
 

@@ -19,6 +19,10 @@
     pasted text); default 20.
   - `GEMINI_API_KEY` — required for indexing and chat; without it the app
     starts, but both report an error. Keys: https://aistudio.google.com/apikey
+  - `ASKMYDOCS_OFFLINE` — `true` runs without Gemini: fake providers and
+    a separate database in `offline/` of the data dir. Use it for UI work
+    to save the quota. A question with `/error` fails mid-answer, with
+    `/empty` gets a refusal.
   - `ASKMYDOCS_CHAT_MODEL` — model that writes answers; default
     `gemini-3.5-flash-lite`.
   - `ASKMYDOCS_EMBED_MODEL`, `ASKMYDOCS_EMBED_DIMENSION` — default

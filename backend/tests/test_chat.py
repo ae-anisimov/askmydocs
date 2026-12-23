@@ -7,7 +7,7 @@ from fastapi.testclient import TestClient
 
 from app.main import app
 from app.providers.base import ProviderError
-from app.providers.gemini import get_llm
+from app.providers.factory import get_llm
 from tests.fakes import FakeEmbedder, FakeLLM
 from tests.pdf import make_pdf
 

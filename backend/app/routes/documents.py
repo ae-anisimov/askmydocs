@@ -9,7 +9,7 @@ from fastapi import (
 from app.config import Settings, get_settings
 from app.db import get_db
 from app.providers.base import Embedder
-from app.providers.gemini import get_embedder
+from app.providers.factory import get_embedder
 from app.schemas import DocumentOut, TextDocumentIn
 from app.services import documents
 from app.services.indexing import index_document

@@ -20,9 +20,11 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     """Prepare logging, data directory and database before serving."""
     settings = get_settings()
     setup_logging(settings.log_dir)
-    if not settings.gemini_api_key:
+    if settings.offline:
+        logger.warning("Offline mode: fake AI providers, separate database")
+    elif not settings.gemini_api_key:
         logger.warning("GEMINI_API_KEY is not set: indexing will fail")
-    settings.data_dir.mkdir(parents=True, exist_ok=True)
+    settings.storage_dir.mkdir(parents=True, exist_ok=True)
     init_db(settings.db_path, settings.embed_dimension)
     yield
 

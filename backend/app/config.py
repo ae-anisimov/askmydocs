@@ -17,6 +17,8 @@ class Settings(BaseSettings):
         data_dir: Directory for every file the app creates: the database,
             uploaded documents and anything else. In Docker it points to
             the mounted volume.
+        offline: Development mode with fake AI providers. Uses its own
+            database and uploads, as fake vectors must not mix with real.
         log_dir: Directory for log files.
         max_document_mb: Size limit of one document (an uploaded PDF or
             pasted text), in megabytes.
@@ -32,6 +34,7 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_prefix="ASKMYDOCS_")
 
     data_dir: Path = Path.home() / ".cache" / "askmydocs"
+    offline: bool = False
     log_dir: Path = Path("logs")
     max_document_mb: int = 20
     gemini_api_key: SecretStr | None = Field(
@@ -43,14 +46,19 @@ class Settings(BaseSettings):
     embed_texts_per_minute: int = Field(default=80, gt=0)
 
     @property
+    def storage_dir(self) -> Path:
+        """Directory with the database and uploads of the current mode."""
+        return self.data_dir / "offline" if self.offline else self.data_dir
+
+    @property
     def db_path(self) -> Path:
         """Path to the SQLite database file."""
-        return self.data_dir / "app.db"
+        return self.storage_dir / "app.db"
 
     @property
     def uploads_dir(self) -> Path:
         """Directory with document files, named by document id."""
-        return self.data_dir / "uploads"
+        return self.storage_dir / "uploads"
 
     @property
     def max_document_bytes(self) -> int:

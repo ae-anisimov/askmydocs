@@ -9,9 +9,10 @@ import pytest
 from google import genai
 from google.genai import types
 
+from app.providers import gemini
 from app.providers.base import ProviderError
-from app.providers.gemini import (
-    EMBED_BATCH_SIZE, GeminiEmbedder, GeminiLLM, get_embedder)
+from app.providers.factory import get_embedder
+from app.providers.gemini import EMBED_BATCH_SIZE, GeminiEmbedder, GeminiLLM
 
 
 def make_client(
@@ -34,7 +35,7 @@ def make_embedder(
     embedder = GeminiEmbedder(
         "test-key", "gemini-embedding-2", 3, texts_per_minute=1_000_000
     )
-    embedder._client = embedder._query_client = make_client(handler)
+    embedder._client = make_client(handler)
     return embedder
 
 
@@ -70,12 +71,63 @@ def test_merged_vector_is_an_error() -> None:
         list(embedder.embed_documents("Doc", ["a", "b"]))
 
 
-def test_api_error_becomes_provider_error() -> None:
-    embedder = make_embedder(
-        lambda _: httpx2.Response(429, json={"error": {"code": 429}})
+def quota_error(quota_id: str, delay: str) -> httpx2.Response:
+    """A 429 in the format of the real API."""
+    details = [
+        {"violations": [{"quotaId": quota_id}]},
+        {"retryDelay": delay},
+    ]
+    return httpx2.Response(
+        429, json={"error": {"code": 429, "details": details}}
     )
 
-    with pytest.raises(ProviderError, match="rate limit"):
+
+@pytest.fixture
+def sleeps(monkeypatch: pytest.MonkeyPatch) -> list[float]:
+    """Record waits instead of sleeping."""
+    recorded: list[float] = []
+    monkeypatch.setattr(gemini.time, "sleep", recorded.append)
+    return recorded
+
+
+def test_minute_limit_is_waited_out(sleeps: list[float]) -> None:
+    responses = [
+        quota_error("RequestsPerMinute-FreeTier", "7.5s"),
+        httpx2.Response(200, json={"embeddings": [{"values": [1, 2, 3]}]}),
+    ]
+    embedder = make_embedder(lambda _: responses.pop(0))
+
+    assert embedder.embed_query("question") == [1, 2, 3]
+    assert sleeps == [7.5]
+
+
+def test_chat_does_not_wait_long(sleeps: list[float]) -> None:
+    embedder = make_embedder(
+        lambda _: quota_error("RequestsPerMinute-FreeTier", "40s")
+    )
+
+    with pytest.raises(ProviderError, match="in a minute"):
+        embedder.embed_query("question")
+    assert sleeps == []
+
+
+def test_daily_limit_fails_at_once(sleeps: list[float]) -> None:
+    embedder = make_embedder(
+        lambda _: quota_error("RequestsPerDay-FreeTier", "5s")
+    )
+
+    with pytest.raises(ProviderError, match="tomorrow"):
+        list(embedder.embed_documents("Doc", ["text"]))
+    # Only the rate limiter's zero wait, no retries.
+    assert sum(sleeps) == 0
+
+
+def test_other_api_error_becomes_provider_error() -> None:
+    embedder = make_embedder(
+        lambda _: httpx2.Response(400, json={"error": {"code": 400}})
+    )
+
+    with pytest.raises(ProviderError, match="400"):
         embedder.embed_query("question")
 
 
@@ -109,3 +161,16 @@ def test_llm_streams_text() -> None:
 def test_blocked_answer_is_an_error() -> None:
     with pytest.raises(ProviderError, match="empty"):
         stream_llm({"candidates": [{"finishReason": "SAFETY"}]})
+
+
+def test_llm_waits_out_the_minute_limit(sleeps: list[float]) -> None:
+    event = {"candidates": [{"content": {"parts": [{"text": "Hi"}]}}]}
+    responses = [
+        quota_error("RequestsPerMinute-FreeTier", "3s"),
+        httpx2.Response(200, text=f"data: {json.dumps(event)}\n\n"),
+    ]
+    llm = GeminiLLM("test-key", "gemini-3.5-flash-lite")
+    llm._client = make_client(lambda _: responses.pop(0))
+
+    assert list(llm.stream("system", "prompt")) == ["Hi"]
+    assert sleeps == [3]

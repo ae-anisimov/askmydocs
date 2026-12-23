@@ -10,6 +10,8 @@ services:
       # Inside the container data always lives in /data (see volumes).
       ASKMYDOCS_DATA_DIR: /data
       ASKMYDOCS_LOG_DIR: /logs
+      # From the shell or .env.
+      ASKMYDOCS_OFFLINE: ${ASKMYDOCS_OFFLINE:-false}
     volumes:
       # Host data dir: ASKMYDOCS_DATA_DIR from the shell or .env,
       # otherwise ~/.cache/askmydocs.
