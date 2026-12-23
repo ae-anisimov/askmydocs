@@ -7,6 +7,12 @@ Answers are based only on your documents and point to the sources
 they came from. If the documents don't contain the answer, the app
 says so instead of making one up.
 
+## Features
+
+- Upload several PDF files at once by drag and drop, or paste text.
+- See the status of each document: processing, ready or error.
+- Delete a document at any moment, even while it is being processed.
+
 ## License
 
 [MIT](LICENSE)

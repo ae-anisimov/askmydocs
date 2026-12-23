@@ -1,0 +1,41 @@
+.paste {
+  display: block;
+  margin: 8px auto 0;
+  padding: 6px 12px;
+  color: var(--accent);
+  background: none;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.paste:hover {
+  background: var(--accent-soft);
+}
+
+.heading {
+  margin-top: 20px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.empty,
+.error {
+  margin-top: 8px;
+  font-size: 14px;
+}
+
+.empty {
+  color: var(--text-muted);
+}
+
+.error {
+  color: var(--danger);
+}
+
+.list {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
