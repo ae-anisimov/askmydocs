@@ -1,6 +1,7 @@
 # Ask My Docs
 
 [![CI](https://github.com/ae-anisimov/askmydocs/actions/workflows/ci.yml/badge.svg?branch=develop)](https://github.com/ae-anisimov/askmydocs/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/ae-anisimov/askmydocs)](https://github.com/ae-anisimov/askmydocs/releases)
 [![MIT License](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 Upload PDF files or paste text and ask questions about them in a chat.
