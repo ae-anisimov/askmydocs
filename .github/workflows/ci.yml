@@ -1,0 +1,45 @@
+# Tests for every pull request into develop and every push to it. They run
+# in the same containers as in development, so the images are checked too.
+# A release pull request (develop into main) is not tested here: the
+# release workflow runs these jobs on the tagged commit.
+name: CI
+
+on:
+  push:
+    branches: [develop]
+  pull_request:
+    branches: [develop]
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  # A newer push to the same branch or pull request cancels the older run.
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Backend
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build the image
+        run: docker compose build backend
+      - name: Run tests
+        run: docker compose run --rm backend python -m pytest
+
+  frontend:
+    name: Frontend
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build the image
+        run: docker compose build frontend
+      - name: Run tests
+        run: docker compose run --rm --no-deps frontend npm test
+      - name: Check types and build
+        run: docker compose run --rm --no-deps frontend npm run build
