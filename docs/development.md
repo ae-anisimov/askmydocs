@@ -5,6 +5,9 @@
 - Everything runs in Docker Compose; tests run inside the container.
 - Python 3.13; pinned dependencies in `backend/requirements.txt` and
   `backend/requirements-dev.txt` (tests).
+- Node 24; pinned dependencies in `frontend/package.json` and
+  `package-lock.json`. The container has its own `node_modules`; run
+  `npm ci` in `frontend/` on the host only for the editor.
 - All runtime files (DB, uploads, anything the app creates) live in one
   data dir: `ASKMYDOCS_DATA_DIR` on the host (default
   `~/.cache/askmydocs`), mounted as `/data` in the container. Code gets
@@ -35,12 +38,14 @@
 ## Commands
 
 ```bash
-docker compose up --build                         # API on :8000, reload
-docker compose run --rm backend python -m pytest  # tests
+docker compose up --build                         # both, live reload
+docker compose run --rm backend python -m pytest  # backend tests
+docker compose exec frontend npm run check        # frontend types
 ```
 
-Swagger UI: http://localhost:8000/docs. Rebuild the image after
-changing requirements.
+App: http://localhost:5173, Swagger UI: http://localhost:8000/docs.
+After changing dependencies rebuild with `docker compose up --build -V`:
+without `-V` the frontend keeps the old `node_modules` volume.
 
 ## Conventions
 
@@ -56,4 +61,7 @@ changing requirements.
 - Tests (pytest) never call real APIs: use the fake provider.
 - Logs: `logging.getLogger(__name__)`, `%s` arguments, ids only; never
   log document text, titles, questions or keys.
+- Frontend: components only render, state lives in `use*` hooks, requests
+  only in `src/api/`. Styles are CSS Modules next to the component,
+  colors are variables from `src/index.css`.
 - Changing a decision from `architecture.md` updates that file.

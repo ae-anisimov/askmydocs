@@ -4,6 +4,10 @@ __pycache__
 .venv
 logs/
 
+# Frontend
+node_modules/
+dist/
+
 # Files
 *.env
 *.log

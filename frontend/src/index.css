@@ -1,0 +1,42 @@
+/* Global styles: colors and resets. Component styles live in
+   *.module.css next to the component. */
+
+:root {
+  /* light-dark() picks a value by the system theme. */
+  color-scheme: light dark;
+  --surface: light-dark(#ffffff, #1b1c1e);
+  --surface-muted: light-dark(#f5f6f7, #232528);
+  --border: light-dark(#dfe2e6, #383b40);
+  --text: light-dark(#1d2024, #e8eaed);
+  --text-muted: light-dark(#5f6670, #a0a7b1);
+  --accent: light-dark(#1f5fbf, #8ab4f8);
+  --accent-soft: light-dark(#e6effb, #25364f);
+  --success: light-dark(#23703a, #7fcf97);
+  --danger: light-dark(#b3261e, #f2938c);
+
+  font-family: system-ui, sans-serif;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--text);
+  background: var(--surface);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body,
+h1,
+h2,
+p {
+  margin: 0;
+}
+
+button,
+input,
+textarea {
+  font: inherit;
+  color: inherit;
+}

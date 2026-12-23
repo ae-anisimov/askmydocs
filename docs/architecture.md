@@ -28,6 +28,8 @@ Only what the code does not show by itself.
   not checked.
 - **No migrations**: tables are created with `IF NOT EXISTS`; after a
   schema change delete `app.db` and add the documents again.
+- **Vite proxies `/api`** to the backend and strips the prefix: the
+  browser sees one origin, so the backend has no CORS setup.
 - **Docker Compose** for running and testing; runtime data lives
   outside the repo in `~/.cache/askmydocs` (bind mount), except logs:
   they are in `logs/` of the repo to be at hand.
